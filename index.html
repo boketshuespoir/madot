@@ -132,7 +132,7 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;bac
 dialog{border:0;padding:0;background:var(--vin);color:var(--blanc);border-radius:20px;width:min(460px,calc(100vw - 28px));max-height:92vh;overflow:auto}
 dialog::backdrop{background:rgba(30,2,15,.8)}
 dialog>div{padding:18px;display:grid;gap:14px}
-dialog img{width:100%;border-radius:8px;display:block}
+dialog img{width:100%;max-height:58vh;object-fit:cover;object-position:top;border-radius:8px;display:block}
 dialog p{margin:0;text-align:center}
 
 /* vie de la scène */
@@ -646,7 +646,7 @@ function resultat(fete){const R=liste(),c=E.a.length;if(!E.invite&&c){ecrire('ma
  ${E.invite?'':'<button class="btn rose" id="re">Rejouer avec quelqu\'un d\'autre</button>'}`);
  const url=base()+'#'+coder(),txt=texte(R,url),info=t=>$('#info').textContent=t;
  const ici=jeton;if(!CHEZ_CLAUDE)setTimeout(()=>{if(ici===jeton)photo(R).catch(()=>{})},fete?2600:900);
- $('#wa').onclick=()=>whatsapp(R,txt,url).catch(()=>info('L\'image n\'a pas pu être créée. Essaie « Copier le texte ».'));
+ $('#wa').onclick=()=>whatsapp(R).catch(()=>info('L\'image n\'a pas pu être créée. Essaie « Copier le texte ».'));
  $('#fb').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url);
  const copie=async(t,ok)=>{try{await navigator.clipboard.writeText(t);info(ok);piece()}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const r=document.execCommand('copy');a.remove();info(r?ok:'La copie est bloquée ici. Utilise le bouton WhatsApp.')}};
  $('#li').onclick=()=>copie(url,'Lien copié. Celui qui l\'ouvre verra cette facture.');$('#te').onclick=()=>copie(txt,'Texte copié. Colle-le dans le groupe de la famille.');
@@ -666,14 +666,16 @@ const charger=svg=>new Promise((ok,non)=>{const i=new Image();i.onload=()=>ok(i)
 let cliche={};
 function photo(R){const c=coder();if(cliche.c!==c)cliche={c,p:dessiner(R).catch(e=>{cliche={};throw e})};return cliche.p}
 const nomPhoto=e=>'ma-dot-'+(norm(E.n).replace(/[^a-z0-9]+/g,'-')||'facture')+e;
-const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),IOS=MOBILE&&!/Android/i.test(navigator.userAgent);
-async function envoyer(ph,url){const f=new File([ph.jpg],nomPhoto('.jpg'),{type:'image/jpeg'});const o={files:[f]};/* iPhone : image seule, sinon WhatsApp peut l'ignorer */if(!IOS)o.text=T('La dot de [N] est tombée ! Et toi ? ')+url;if(!navigator.canShare?.(o))return'impossible';try{await navigator.share(o);return'ok'}catch(e){return e.name==='AbortError'?'ok':'refus'}}
-async function whatsapp(R,txt,url){$('#info').textContent='Je prépare la photo de la facture…';const ph=await photo(R);$('#info').textContent='';
- if(MOBILE&&!CHEZ_CLAUDE){const e=await envoyer(ph,url);if(e==='ok')return;montrer(ph);if(e==='refus'){$('#dtxt').textContent='La photo est prête. Appuie sur le bouton, puis choisis WhatsApp.';const b=$('#dsave');b.hidden=false;b.textContent='Envoyer sur WhatsApp';b.onclick=()=>envoyer(ph,url)}else $('#dtxt').textContent='Ce navigateur ne sait pas partager les photos. Appuie longtemps sur l\'image pour l\'envoyer, ou ouvre le jeu dans Chrome ou Safari.';return}
- montrer(ph);const dt=$('#dtxt');dt.textContent='Enregistre l\'image, puis ajoute-la dans ta discussion WhatsApp.';$('#dwa').href='https://web.whatsapp.com/';$('#dwa').hidden=false;if(!CHEZ_CLAUDE)bouton(ph,url);
- try{await navigator.clipboard.write([new ClipboardItem({'image/png':ph.png})]);dt.textContent='Image copiée. Ouvre WhatsApp, choisis la discussion et colle avec Ctrl + V.'}catch{}}
+const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+/* La photo seule, sans texte : avec un texte, WhatsApp peut laisser tomber l'image. L'adresse du jeu est écrite sur la photo. */
+async function envoyer(ph){const o={files:[new File([ph.jpg],nomPhoto('.jpg'),{type:'image/jpeg'})]};if(!navigator.canShare?.(o))return;try{await navigator.share(o)}catch(e){if(e.name!=='AbortError')$('#dtxt').textContent='Le partage a été bloqué. Appuie longtemps sur l\'image, puis choisis Partager.'}}
+/* Même fenêtre que le bouton Image, avec un bouton WhatsApp. */
+async function whatsapp(R){await image(R);if(CHEZ_CLAUDE)return;const b=$('#dsave'),dt=$('#dtxt');
+ if(MOBILE){if(b.textContent==="Partager l'image"){b.textContent='Envoyer sur WhatsApp';b.className='btn turq';dt.textContent='Appuie sur le bouton, puis choisis WhatsApp.'}else dt.textContent='Appuie longtemps sur l\'image, puis choisis Partager et WhatsApp.';return}
+ $('#dwa').href='https://web.whatsapp.com/';$('#dwa').hidden=false;dt.textContent='Télécharge l\'image, puis ajoute-la dans ta discussion WhatsApp.';
+ try{await navigator.clipboard.write([new ClipboardItem({'image/png':(await photo(R)).png})]);dt.textContent='Image copiée. Ouvre WhatsApp, choisis la discussion et colle avec Ctrl + V.'}catch{}}
 function montrer(ph){$('#dimg').src=ph.vue;$('#dsave').hidden=true;$('#dwa').hidden=true;const d=$('#dlg');if(!d.open)d.showModal();d.scrollTop=0}
-function bouton(ph,url){const b=$('#dsave');b.hidden=false;if(MOBILE&&navigator.canShare?.({files:[new File([ph.jpg],'a.jpg',{type:'image/jpeg'})]})){b.textContent="Partager l'image";b.onclick=()=>envoyer(ph,url);return}
+function bouton(ph){const b=$('#dsave');b.hidden=false;b.className='btn';if(MOBILE&&navigator.canShare?.({files:[new File([ph.jpg],'a.jpg',{type:'image/jpeg'})]})){b.textContent="Partager l'image";b.onclick=()=>envoyer(ph);return}
  b.textContent="Télécharger l'image";b.onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(ph.png);a.href=u;a.download=nomPhoto('.png');a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}}
 async function dessiner(R){
  await Promise.race([Promise.all(['400 40px Chango','700 30px "Baloo 2"','800 30px "Baloo 2"','400 28px Kalam','700 34px Kalam'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,3000))]);
@@ -698,7 +700,7 @@ async function dessiner(R){
  ecr('Pour rire. La dot est un symbole, l\'amour n\'a pas de tarif.',W/2,HT-78,'500 26px "Baloo 2"','#6b3a4e','center');if(/^https?:/.test(base()))ecr('Et toi ? Demande ta liste : '+base().replace(/^https?:\/\//,'').replace(/(index\.html)?\/?$/,''),W/2,HT-34,'800 29px "Baloo 2"','#b80f4e','center');
  const bl=(m,q)=>new Promise((ok,non)=>c.toBlob(b=>b?ok(b):non(),m,q)),[png,jpg]=[await bl('image/png'),await bl('image/jpeg',.9)];return{png,jpg,vue:c.toDataURL('image/jpeg',.9)}}
 async function image(R){const info=$('#info');info.textContent='Le scribe dessine la facture…';const ph=await photo(R);info.textContent='';montrer(ph);$('#dtxt').textContent='Appuie longtemps sur l\'image (ou clic droit) pour l\'enregistrer ou la partager.';
- if(!CHEZ_CLAUDE)return bouton(ph,base()+'#'+coder());
+ if(!CHEZ_CLAUDE)return bouton(ph);
  try{const dl=await window.claude?.use?.('downloads');if(dl){$('#dsave').hidden=false;$('#dsave').textContent="Télécharger l'image";$('#dsave').onclick=async()=>{try{await dl.save({filename:nomPhoto('.png'),data:ph.png});$('#dtxt').textContent='Image envoyée dans tes téléchargements.'}catch{$('#dtxt').textContent='Téléchargement annulé. Tu peux appuyer longtemps sur l\'image.'}}}}catch{}}
 $('#dfin').onclick=()=>$('#dlg').close();
 
