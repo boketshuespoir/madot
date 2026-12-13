@@ -247,7 +247,7 @@ dialog p{margin:0;text-align:center}
 </div>
 <main id="panneau"><div id="vue"></div></main>
 </div>
-<dialog id="dlg" aria-label="Image de la facture"><div><img id="dimg" alt="Facture de la dot en image"><p id="dtxt"></p><button class="btn" id="dsave" hidden>Télécharger l'image</button><button class="btn nu" id="dfin">Fermer</button></div></dialog>
+<dialog id="dlg" aria-label="Image de la facture"><div><img id="dimg" alt="Facture de la dot en image"><p id="dtxt"></p><a class="btn turq" id="dwa" target="_blank" rel="noopener" hidden>Ouvrir WhatsApp</a><button class="btn" id="dsave" hidden>Télécharger l'image</button><button class="btn nu" id="dfin">Fermer</button></div></dialog>
 
 <script>
 {
@@ -641,11 +641,13 @@ function resultat(fete){const R=liste(),c=E.a.length;if(!E.invite&&c){ecrire('ma
  <p class="verdict">${esc(R.mot)}</p><p class="signe">${JURY[E.j][0]}</p>${tampon}<p class="fin">Document pour rire, sans valeur juridique ni coutumière. La dot est un symbole, et l'amour n'a pas de tarif.</p></article>
  ${E.invite?'<button class="btn rose" id="moi" style="margin-bottom:26px">Et moi ? Je veux ma liste !</button>':''}
  <h2>${E.invite?'Faire tourner la facture':'Envoie la facture à la famille'}</h2><p id="info" role="status"></p>
- <div class="partage"><a class="btn turq large" id="wa" target="_blank" rel="noopener">${I.wa}Envoyer sur WhatsApp</a><button class="btn" id="im">${I.img}Image</button><a class="btn" id="fb" target="_blank" rel="noopener">${I.fb}Facebook</a><button class="btn nu" id="li">${I.lien}Copier le lien</button><button class="btn nu" id="te">${I.txt}Copier le texte</button></div>
+ <div class="partage"><button class="btn turq large" id="wa">${I.wa}Envoyer l'image sur WhatsApp</button><button class="btn" id="im">${I.img}Image</button><a class="btn" id="fb" target="_blank" rel="noopener">${I.fb}Facebook</a><button class="btn nu" id="li">${I.lien}Copier le lien</button><button class="btn nu" id="te">${I.txt}Copier le texte</button></div>
  ${peut?`<section class="nego" id="nego"><h2>Négocier avec ${JURY[E.j][1]}</h2><p>${3-E.neg.length===1?'Dernière tentative':`Il te reste ${3-E.neg.length} tentatives`}. Le prix peut baisser. Il peut aussi monter.</p><div class="rep">${tirerNeg().map((i,k)=>`<button data-n="${i}" style="--i:${k}">${esc(NEG[i][0].replace('Noko',JURY[E.j][1]))}</button>`).join('')}</div></section>`:''}
  ${E.invite?'':'<button class="btn rose" id="re">Rejouer avec quelqu\'un d\'autre</button>'}`);
  const url=base()+'#'+coder(),txt=texte(R,url),info=t=>$('#info').textContent=t;
- $('#wa').href='https://wa.me/?text='+encodeURIComponent(txt);$('#fb').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url);
+ const ici=jeton;if(!CHEZ_CLAUDE)setTimeout(()=>{if(ici===jeton)photo(R).catch(()=>{})},fete?2600:900);
+ $('#wa').onclick=()=>whatsapp(R,txt,url).catch(()=>info('L\'image n\'a pas pu être créée. Essaie « Copier le texte ».'));
+ $('#fb').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url);
  const copie=async(t,ok)=>{try{await navigator.clipboard.writeText(t);info(ok);piece()}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const r=document.execCommand('copy');a.remove();info(r?ok:'La copie est bloquée ici. Utilise le bouton WhatsApp.')}};
  $('#li').onclick=()=>copie(url,'Lien copié. Celui qui l\'ouvre verra cette facture.');$('#te').onclick=()=>copie(txt,'Texte copié. Colle-le dans le groupe de la famille.');
  $('#im').onclick=()=>image(R).catch(()=>info('L\'image n\'a pas pu être créée. Essaie « Copier le texte ».'));
@@ -660,14 +662,27 @@ function pluie(){if(calme)return;for(let i=0;i<34;i++){const d=document.createEl
 
 /* ---------- image de la facture ---------- */
 const charger=svg=>new Promise((ok,non)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=non;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
-async function image(R){const d=$('#dlg'),info=$('#info');info.textContent='Le scribe dessine la facture…';
+/* Une seule image par facture, préparée d'avance : le partage doit partir dès l'appui. */
+let cliche={};
+function photo(R){const c=coder();if(cliche.c!==c)cliche={c,p:dessiner(R).catch(e=>{cliche={};throw e})};return cliche.p}
+const nomPhoto=e=>'ma-dot-'+(norm(E.n).replace(/[^a-z0-9]+/g,'-')||'facture')+e;
+const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),IOS=MOBILE&&!/Android/i.test(navigator.userAgent);
+async function envoyer(ph,url){const f=new File([ph.jpg],nomPhoto('.jpg'),{type:'image/jpeg'});const o={files:[f]};/* iPhone : image seule, sinon WhatsApp peut l'ignorer */if(!IOS)o.text=T('La dot de [N] est tombée ! Et toi ? ')+url;if(!navigator.canShare?.(o))return'impossible';try{await navigator.share(o);return'ok'}catch(e){return e.name==='AbortError'?'ok':'refus'}}
+async function whatsapp(R,txt,url){$('#info').textContent='Je prépare la photo de la facture…';const ph=await photo(R);$('#info').textContent='';
+ if(MOBILE&&!CHEZ_CLAUDE){const e=await envoyer(ph,url);if(e==='ok')return;montrer(ph);if(e==='refus'){$('#dtxt').textContent='La photo est prête. Appuie sur le bouton, puis choisis WhatsApp.';const b=$('#dsave');b.hidden=false;b.textContent='Envoyer sur WhatsApp';b.onclick=()=>envoyer(ph,url)}else $('#dtxt').textContent='Ce navigateur ne sait pas partager les photos. Appuie longtemps sur l\'image pour l\'envoyer, ou ouvre le jeu dans Chrome ou Safari.';return}
+ montrer(ph);const dt=$('#dtxt');dt.textContent='Enregistre l\'image, puis ajoute-la dans ta discussion WhatsApp.';$('#dwa').href='https://web.whatsapp.com/';$('#dwa').hidden=false;if(!CHEZ_CLAUDE)bouton(ph,url);
+ try{await navigator.clipboard.write([new ClipboardItem({'image/png':ph.png})]);dt.textContent='Image copiée. Ouvre WhatsApp, choisis la discussion et colle avec Ctrl + V.'}catch{}}
+function montrer(ph){$('#dimg').src=ph.vue;$('#dsave').hidden=true;$('#dwa').hidden=true;const d=$('#dlg');if(!d.open)d.showModal();d.scrollTop=0}
+function bouton(ph,url){const b=$('#dsave');b.hidden=false;if(MOBILE&&navigator.canShare?.({files:[new File([ph.jpg],'a.jpg',{type:'image/jpeg'})]})){b.textContent="Partager l'image";b.onclick=()=>envoyer(ph,url);return}
+ b.textContent="Télécharger l'image";b.onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(ph.png);a.href=u;a.download=nomPhoto('.png');a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}}
+async function dessiner(R){
  await Promise.race([Promise.all(['400 40px Chango','700 30px "Baloo 2"','800 30px "Baloo 2"','400 28px Kalam','700 34px Kalam'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,3000))]);
  const W=1080,M=70,c=document.createElement('canvas'),x=c.getContext('2d');
  const couper=(t,w)=>{const L=[];let l='';for(const m of t.split(' ')){const e=l?l+' '+m:m;if(x.measureText(e).width>w&&l){L.push(l);l=m}else l=e}L.push(l);return L};
  const lignes=[{q:'$',l:'Enveloppe principale',m:R.usd,c:R.env},...R.L,...R.F.map(f=>({q:'+',...f}))];
  const mes=lignes.map(o=>{x.font='800 32px "Baloo 2"';const l=couper(o.l,o.m?610:800);x.font='400 28px Kalam';const k=couper(o.c,800);return{...o,l,k,h:l.length*38+k.length*36+26}});
  x.font='400 62px Chango';const ti=couper(T('Liste de la dot de [N]'),W-2*M);x.font='700 36px Kalam';const mo=couper(R.mot,600);
- const haut=430,yT=haut+60+ti.length*68+70,hL=mes.reduce((a,o)=>a+o.h,0),HT=yT+hL+30+250+Math.max(260,mo.length*48+110)+110;c.width=W;c.height=HT;
+ const haut=430,yT=haut+60+ti.length*68+70,hL=mes.reduce((a,o)=>a+o.h,0),HT=yT+hL+30+250+Math.max(260,mo.length*48+110)+150;c.width=W;c.height=HT;
  x.fillStyle='#fffaf0';x.fillRect(0,0,W,HT);x.fillStyle='#ffb81c';x.fillRect(0,0,W,haut);x.fillStyle='#ffd65e';x.beginPath();x.arc(820,240,230,0,7);x.save();x.beginPath();x.rect(0,0,W,haut);x.clip();x.beginPath();x.arc(820,240,230,0,7);x.fill();x.restore();
  mine('rire');const sv=$('#scene svg'),cl=$('#perso').cloneNode(true);cl.querySelector('#brasG').remove();cl.querySelector('#brasD').remove();
  const por=await charger(`<svg xmlns="http://www.w3.org/2000/svg" width="460" height="410" viewBox="220 64 460 410"><defs>${$('#defs').innerHTML}</defs>${new XMLSerializer().serializeToString(cl)}</svg>`);x.drawImage(por,590,20);
@@ -680,11 +695,11 @@ async function image(R){const d=$('#dlg'),info=$('#info');info.textContent='Le s
  y+=10;x.fillStyle='#ffb81c';x.fillRect(0,y,W,220);ecr(R.rang+(R.pct?`, ${R.pct>0?'majoration':'remise'} ${signe(R.pct)}`:''),M,y+50,'800 34px "Baloo 2"','#3a0a20');ecr(fmt(R.total)+' $',M,y+142,'400 96px Chango','#3a0a20');ecr('plus tous les biens, '+cdfTxt(R.total),M,y+190,'700 27px "Baloo 2"','#3a0a20');y+=220;
  const ty=y;y+=66;for(const l of mo){ecr(l,M,y,'700 36px Kalam','#1d3a94');y+=48}ecr(JURY[E.j][0],M,y+40,'700 46px Kalam','#1d3a94');
  const ta=await charger(tampon.replace('<svg class="tampon"','<svg xmlns="http://www.w3.org/2000/svg" width="250" height="250"'));x.drawImage(ta,W-M-250,ty+16);
- ecr('Pour rire. La dot est un symbole, l\'amour n\'a pas de tarif.',W/2,HT-40,'500 26px "Baloo 2"','#6b3a4e','center');
- const b=await new Promise(r=>c.toBlob(r,'image/png'));$('#dimg').src=c.toDataURL('image/jpeg',.9);$('#dtxt').textContent='Appuie longtemps sur l\'image (ou clic droit) pour l\'enregistrer ou la partager.';info.textContent='';$('#dsave').hidden=true;d.showModal();
- if(!CHEZ_CLAUDE){const nom='ma-dot-'+(norm(E.n).replace(/[^a-z0-9]+/g,'-')||'facture')+'.png',f=new File([b],nom,{type:'image/png'}),peut=!!navigator.canShare?.({files:[f]}),bt=$('#dsave');bt.hidden=false;bt.textContent=peut?"Partager l'image":"Télécharger l'image";
-  bt.onclick=async()=>{if(peut){try{await navigator.share({files:[f],title:'Ma Dot',text:T('La dot de [N] : ')+fmt(R.total)+' $. Et toi ? '+base()})}catch{}return}const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};return}
- try{const dl=await window.claude?.use?.('downloads');if(dl){$('#dsave').hidden=false;$('#dsave').onclick=async()=>{try{await dl.save({filename:'ma-dot-'+(norm(E.n).replace(/[^a-z0-9]+/g,'-')||'facture')+'.png',data:b});$('#dtxt').textContent='Image envoyée dans tes téléchargements.'}catch{$('#dtxt').textContent='Téléchargement annulé. Tu peux appuyer longtemps sur l\'image.'}}}}catch{}}
+ ecr('Pour rire. La dot est un symbole, l\'amour n\'a pas de tarif.',W/2,HT-78,'500 26px "Baloo 2"','#6b3a4e','center');if(/^https?:/.test(base()))ecr('Et toi ? Demande ta liste : '+base().replace(/^https?:\/\//,'').replace(/(index\.html)?\/?$/,''),W/2,HT-34,'800 29px "Baloo 2"','#b80f4e','center');
+ const bl=(m,q)=>new Promise((ok,non)=>c.toBlob(b=>b?ok(b):non(),m,q)),[png,jpg]=[await bl('image/png'),await bl('image/jpeg',.9)];return{png,jpg,vue:c.toDataURL('image/jpeg',.9)}}
+async function image(R){const info=$('#info');info.textContent='Le scribe dessine la facture…';const ph=await photo(R);info.textContent='';montrer(ph);$('#dtxt').textContent='Appuie longtemps sur l\'image (ou clic droit) pour l\'enregistrer ou la partager.';
+ if(!CHEZ_CLAUDE)return bouton(ph,base()+'#'+coder());
+ try{const dl=await window.claude?.use?.('downloads');if(dl){$('#dsave').hidden=false;$('#dsave').textContent="Télécharger l'image";$('#dsave').onclick=async()=>{try{await dl.save({filename:nomPhoto('.png'),data:ph.png});$('#dtxt').textContent='Image envoyée dans tes téléchargements.'}catch{$('#dtxt').textContent='Téléchargement annulé. Tu peux appuyer longtemps sur l\'image.'}}}}catch{}}
 $('#dfin').onclick=()=>$('#dlg').close();
 
 /* ---------- surprises ---------- */
