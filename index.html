@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Réponds au vieux, survis à ses réactions et repars avec la facture officielle de la dot. Jeu pour rire.">
 <meta property="og:type" content="website"><meta property="og:title" content="Ma Dot : combien va demander Noko ?"><meta property="og:description" content="Réponds au vieux, survis à ses réactions et repars avec la facture officielle de la dot. Jeu pour rire.">
-<meta property="og:url" content="https://madot.netlify.app/"><meta property="og:image" content="https://madot.netlify.app/apercu.png"><meta name="twitter:image" content="https://madot.netlify.app/apercu.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://boketshuespoir.github.io/madot/"><meta property="og:image" content="https://boketshuespoir.github.io/madot/apercu.png"><meta name="twitter:image" content="https://boketshuespoir.github.io/madot/apercu.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="icone.png"><link rel="apple-touch-icon" href="icone.png"><meta name="theme-color" content="#4b0d2a">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Chango&family=Kalam:wght@400;700&display=swap">
 <style>
@@ -127,7 +127,7 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;bac
 .partage .btn{font-size:16px;padding:10px}
 .partage .large{grid-column:1/-1;font-size:18px}
 #info{min-height:24px;text-align:center;font-weight:700;color:var(--or);margin:0 0 8px}
-.nego{background:var(--vin2);border-radius:20px;padding:20px 18px;margin-bottom:22px}
+.nego{background:var(--vin2);margin-top:12px;border-radius:20px;padding:20px 18px;margin-bottom:22px}
 .nego h2{font-size:25px}
 dialog{border:0;padding:0;background:var(--vin);color:var(--blanc);border-radius:20px;width:min(460px,calc(100vw - 28px));max-height:92vh;overflow:auto}
 dialog::backdrop{background:rgba(30,2,15,.8)}
@@ -590,7 +590,8 @@ const BULLE='<div id="bulle" aria-live="polite"></div>';
 function ecran(n,h){jeton++;taire();clearInterval(minuteur);app.dataset.e=n;$('#scene>svg').setAttribute('viewBox',n==='accueil'?'0 -215 900 835':'0 0 900 620');$('#titre').hidden=n!=='accueil';vue.innerHTML=h;scrollTo(0,0)}
 
 /* ---------- écrans ---------- */
-function accueil(){E=neuf();if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch{}habiller('noko');mine('malin');const der=lire('madot-liste');
+const garder=v=>{try{v?sessionStorage.setItem('madot-encours',v):sessionStorage.removeItem('madot-encours')}catch{}},gardee=()=>{try{return sessionStorage.getItem('madot-encours')}catch{return null}};
+function accueil(){garder('');E=neuf();if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch{}habiller('noko');mine('malin');const der=lire('madot-liste');
  ecran('accueil',`<h2>Le vieux t'attend avec la liste</h2><p>Réponds à ses questions, survis à ses réactions, et repars avec la facture officielle de la dot.</p>
  <div class="duo"><button class="btn rose porte" data-g="f">${FEMME}Je suis une femme<small>Je veux ma liste</small></button><button class="btn porte" data-g="h">${HOMME}Je suis un homme<small>La liste de ma copine</small></button></div>
  ${der?'<p style="text-align:center;margin:14px 0 0"><button class="lien" id="der">Revoir ma dernière liste</button></p>':''}
@@ -628,7 +629,7 @@ function deliberer(){const et=["Tante Bibiche sort la calculatrice. La grande.",
  const roule=setInterval(()=>{const c=$('#compteur');if(!c||moi!==jeton)return clearInterval(roule);c.textContent=fmt(400+Math.random()*9000)+' $';bla()},90)}
 const tampon='<svg class="tampon" viewBox="0 0 130 130" role="img" aria-label="Tampon : approuvé par la famille"><g transform="rotate(-14 65 65)" fill="none" stroke="#c40f4c" opacity=".88"><circle cx="65" cy="65" r="59" stroke-width="5"/><circle cx="65" cy="65" r="38" stroke-width="3"/><path id="arc" d="M65 65m-45 0a45 45 0 1 1 90 0" stroke="none"/><path id="arc2" d="M65 65m-52 0a52 52 0 0 0 104 0" stroke="none"/><g fill="#c40f4c" stroke="none" font-family="Arial Black,Arial" font-weight="900" font-size="11.500"><text><textPath href="#arc" startOffset="50%" text-anchor="middle">LA FAMILLE A DIT</textPath></text><text><textPath href="#arc2" startOffset="50%" text-anchor="middle">PAYEZ D\'ABORD</textPath></text></g><g transform="translate(35 35) scale(.6)" fill="#c40f4c" stroke="none"><path d="M34 34C26 24 26 12 34 6 34 16 38 24 44 30ZM66 34C74 24 74 12 66 6 66 16 62 24 56 30ZM30 42C16 36 8 40 4 50 16 54 26 52 32 48ZM70 42C84 36 92 40 96 50 84 54 74 52 68 48ZM32 34C40 26 60 26 68 34 72 50 64 66 62 76 58 86 42 86 38 76 36 66 28 50 32 34ZM44 88 50 100 56 88Z"/></g></g></svg>';
 const signe=n=>(n>0?'+ ':'− ')+Math.abs(n)+' %';
-function resultat(fete){const R=liste(),c=E.a.length;if(!E.invite&&c)ecrire('madot-liste',coder());habiller(E.j);mine(R.total>3900?'choque':'rire');setTimeout(()=>{if(app.dataset.e==='liste')mine('rire')},2200);
+function resultat(fete){const R=liste(),c=E.a.length;if(!E.invite&&c){ecrire('madot-liste',coder());garder(coder())}habiller(E.j);mine(R.total>3900?'choque':'rire');setTimeout(()=>{if(app.dataset.e==='liste')mine('rire')},2200);
  const titre=T('Liste de la dot de [N]'),peut=!E.invite&&E.neg.length<3;
  ecran('liste',`${E.invite?`<p style="text-align:center;font-weight:700;font-size:19px">${esc(T('La famille de [N] a parlé. Voici la facture.'))}</p>`:''}
  <article class="facture"><div class="entete"><span class="logo">${logo}</span><p>Facture n° ${R.no}<br>${esc(date())}<br>Dossier suivi par ${JURY[E.j][0]}</p></div>
@@ -639,9 +640,9 @@ function resultat(fete){const R=liste(),c=E.a.length;if(!E.invite&&c)ecrire('mad
  <div class="total"><p>${R.rang}</p><b>${fmt(R.total)} $</b>${E.neg.length?`<div class="det"><span>${R.pct>0?'Majoration pour insolence':R.pct<0?'Remise après négociation':'Négociation sans effet'}</span><strong>${R.pct?signe(R.pct):'0 %'}</strong></div>`:''}<p>plus tous les biens de la liste, ${esc(cdfTxt(R.total))}</p></div>
  <p class="verdict">${esc(R.mot)}</p><p class="signe">${JURY[E.j][0]}</p>${tampon}<p class="fin">Document pour rire, sans valeur juridique ni coutumière. La dot est un symbole, et l'amour n'a pas de tarif.</p></article>
  ${E.invite?'<button class="btn rose" id="moi" style="margin-bottom:26px">Et moi ? Je veux ma liste !</button>':''}
- ${peut?`<section class="nego" id="nego"><h2>Négocier avec ${JURY[E.j][1]}</h2><p>${3-E.neg.length===1?'Dernière tentative':`Il te reste ${3-E.neg.length} tentatives`}. Le prix peut baisser. Il peut aussi monter.</p><div class="rep">${tirerNeg().map((i,k)=>`<button data-n="${i}" style="--i:${k}">${esc(NEG[i][0].replace('Noko',JURY[E.j][1]))}</button>`).join('')}</div></section>`:''}
  <h2>${E.invite?'Faire tourner la facture':'Envoie la facture à la famille'}</h2><p id="info" role="status"></p>
  <div class="partage"><a class="btn turq large" id="wa" target="_blank" rel="noopener">${I.wa}Envoyer sur WhatsApp</a><button class="btn" id="im">${I.img}Image</button><a class="btn" id="fb" target="_blank" rel="noopener">${I.fb}Facebook</a><button class="btn nu" id="li">${I.lien}Copier le lien</button><button class="btn nu" id="te">${I.txt}Copier le texte</button></div>
+ ${peut?`<section class="nego" id="nego"><h2>Négocier avec ${JURY[E.j][1]}</h2><p>${3-E.neg.length===1?'Dernière tentative':`Il te reste ${3-E.neg.length} tentatives`}. Le prix peut baisser. Il peut aussi monter.</p><div class="rep">${tirerNeg().map((i,k)=>`<button data-n="${i}" style="--i:${k}">${esc(NEG[i][0].replace('Noko',JURY[E.j][1]))}</button>`).join('')}</div></section>`:''}
  ${E.invite?'':'<button class="btn rose" id="re">Rejouer avec quelqu\'un d\'autre</button>'}`);
  const url=base()+'#'+coder(),txt=texte(R,url),info=t=>$('#info').textContent=t;
  $('#wa').href='https://wa.me/?text='+encodeURIComponent(txt);$('#fb').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url);
@@ -697,7 +698,7 @@ $('#home').onclick=()=>accueil();
 /* ---------- départ ---------- */
 const ouvrir=()=>{const h=location.hash.slice(1);if(h.startsWith('facture-')){const e=decoder(h);if(e){E=e;resultat(true);return true}}};
 addEventListener('hashchange',ouvrir);
-const depart=d=>{if(ouvrir())return;if(d?.E?.n&&d.E.file?.length){E=d.E;habiller(E.j);if(E.i>=E.file.length)resultat();else{E.a=E.a.slice(0,E.i);question()}}else accueil()};
+const depart=d=>{if(ouvrir())return;const g=gardee(),e=g&&decoder(g);if(e){E=e;E.invite=false;resultat();return}if(d?.E?.n&&d.E.file?.length){E=d.E;habiller(E.j);if(E.i>=E.file.length)resultat();else{E.a=E.a.slice(0,E.i);question()}}else accueil()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({E}));hot?.ready?hot.ready(depart):depart(hot?.data);
 }
 </script>
