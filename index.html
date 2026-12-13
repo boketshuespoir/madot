@@ -132,7 +132,7 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;bac
 dialog{border:0;padding:0;background:var(--vin);color:var(--blanc);border-radius:20px;width:min(460px,calc(100vw - 28px));max-height:92vh;overflow:auto}
 dialog::backdrop{background:rgba(30,2,15,.8)}
 dialog>div{padding:18px;display:grid;gap:14px}
-dialog img{width:100%;max-height:58vh;object-fit:cover;object-position:top;border-radius:8px;display:block}
+dialog img{width:100%;max-height:66vh;object-fit:contain;border-radius:8px;display:block}
 dialog p{margin:0;text-align:center}
 
 /* vie de la scène */
@@ -679,25 +679,28 @@ function bouton(ph){const b=$('#dsave');b.hidden=false;b.className='btn';if(MOBI
  b.textContent="Télécharger l'image";b.onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(ph.png);a.href=u;a.download=nomPhoto('.png');a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}}
 async function dessiner(R){
  await Promise.race([Promise.all(['400 40px Chango','700 30px "Baloo 2"','800 30px "Baloo 2"','400 28px Kalam','700 34px Kalam'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,3000))]);
- const W=1080,M=70,c=document.createElement('canvas'),x=c.getContext('2d');
- const couper=(t,w)=>{const L=[];let l='';for(const m of t.split(' ')){const e=l?l+' '+m:m;if(x.measureText(e).width>w&&l){L.push(l);l=m}else l=e}L.push(l);return L};
- const lignes=[{q:'$',l:'Enveloppe principale',m:R.usd,c:R.env},...R.L,...R.F.map(f=>({q:'+',...f}))];
- const mes=lignes.map(o=>{x.font='800 32px "Baloo 2"';const l=couper(o.l,o.m?610:800);x.font='400 28px Kalam';const k=couper(o.c,800);return{...o,l,k,h:l.length*38+k.length*36+26}});
- x.font='400 62px Chango';const ti=couper(T('Liste de la dot de [N]'),W-2*M);x.font='700 36px Kalam';const mo=couper(R.mot,600);
- const haut=430,yT=haut+60+ti.length*68+70,hL=mes.reduce((a,o)=>a+o.h,0),HT=yT+hL+30+250+Math.max(260,mo.length*48+110)+150;c.width=W;c.height=HT;
- x.fillStyle='#fffaf0';x.fillRect(0,0,W,HT);x.fillStyle='#ffb81c';x.fillRect(0,0,W,haut);x.fillStyle='#ffd65e';x.beginPath();x.arc(820,240,230,0,7);x.save();x.beginPath();x.rect(0,0,W,haut);x.clip();x.beginPath();x.arc(820,240,230,0,7);x.fill();x.restore();
- mine('rire');const sv=$('#scene svg'),cl=$('#perso').cloneNode(true);cl.querySelector('#brasG').remove();cl.querySelector('#brasD').remove();
- const por=await charger(`<svg xmlns="http://www.w3.org/2000/svg" width="460" height="410" viewBox="220 64 460 410"><defs>${$('#defs').innerHTML}</defs>${new XMLSerializer().serializeToString(cl)}</svg>`);x.drawImage(por,590,20);
+ /* Format 3:4 sur deux colonnes : WhatsApp ramène le grand côté à environ 1600 px et coupe les images trop longues. */
+ const W=1280,M=44,CW=576,X2=M+CW+40,c=document.createElement('canvas'),x=c.getContext('2d');
+ const couper=(t,w)=>{const L=[];let l='';for(const m of t.replace(/ (?=[»?!:;$])/g,'\u00a0').replace(/« /g,'«\u00a0').split(' ')){const e=l?l+' '+m:m;if(x.measureText(e).width>w&&l){L.push(l);l=m}else l=e}L.push(l);return L};
+ const F1='800 27px "Baloo 2"',F2='400 26px Kalam';
+ const mes=[{q:'$',l:'Enveloppe principale',m:R.usd,c:R.env},...R.L,...R.F.map(f=>({q:'+',...f}))].map(o=>{x.font=F1;const l=couper(o.l,o.m?400:510);x.font=F2;const k=couper(o.c,510);return{...o,l,k,h:l.length*30+k.length*32+24}});
+ const som=a=>a.reduce((n,o)=>n+o.h,0);let cut=1;for(let i=1;i<mes.length;i++)if(Math.max(som(mes.slice(0,i)),som(mes.slice(i)))<Math.max(som(mes.slice(0,cut)),som(mes.slice(cut))))cut=i;
+ x.font='400 50px Chango';const ti=couper(T('Liste de la dot de [N]'),800);x.font='700 34px Kalam';const mo=couper(R.mot,860);x.font='700 26px "Baloo 2"';const cd=couper('plus tous les biens de la liste, '+cdfTxt(R.total),560);
+ const haut=Math.max(316,188+ti.length*56+66),y0=haut+30,corps=Math.max(som(mes.slice(0,cut)),som(mes.slice(cut))),yT=y0+corps+8,bas=Math.max(196,mo.length*44+104),HT=yT+156+bas+64;c.width=W;c.height=HT;
+ x.fillStyle='#fffaf0';x.fillRect(0,0,W,HT);x.fillStyle='#ffb81c';x.fillRect(0,0,W,haut);x.save();x.beginPath();x.rect(0,0,W,haut);x.clip();x.fillStyle='#ffd65e';x.beginPath();x.arc(1080,haut-140,185,0,7);x.fill();x.restore();
+ mine('rire');const cl=$('#perso').cloneNode(true);cl.querySelector('#brasG').remove();cl.querySelector('#brasD').remove();
+ const por=await charger(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="570" viewBox="220 64 460 410"><defs>${$('#defs').innerHTML}</defs>${new XMLSerializer().serializeToString(cl)}</svg>`);x.drawImage(por,920,haut-307,320,285);
  const ecr=(t,px,py,f,col,al='left')=>{x.font=f;x.fillStyle=col;x.textAlign=al;x.fillText(t,px,py)};
- const gras=(t,px,py)=>{x.font='400 112px Chango';x.textAlign='left';x.lineJoin='round';x.strokeStyle='#4b0d2a';x.lineWidth=20;x.strokeText(t,px,py);x.strokeText(t,px,py+8);x.fillStyle='#fffdf6';x.fillText(t,px,py);return x.measureText(t).width};
- let lx=M;lx+=gras('Ma',lx,190);gras('D',lx=M,330);lx+=x.measureText('D').width+4;const ba=await charger(`<svg xmlns="http://www.w3.org/2000/svg" width="118" height="154" viewBox="-4 -4 106 136">${logo.match(/<svg[^>]*>(.*)<\/svg>/)[1]}</svg>`);x.drawImage(ba,lx,196);gras('t',lx+122,330);
- x.fillStyle='#12b5a6';x.fillRect(0,haut-24,W,24);for(let i=0;i<W;i+=48){x.fillStyle='#ff3d7f';x.beginPath();x.moveTo(i,haut);x.lineTo(i+24,haut-24);x.lineTo(i+48,haut);x.fill();x.fillStyle='#ffb81c';x.beginPath();x.moveTo(i+12,haut);x.lineTo(i+24,haut-12);x.lineTo(i+36,haut);x.fill()}
- let y=haut+90;for(const l of ti){ecr(l,M,y,'400 62px Chango','#3a0a20');y+=68}ecr(`À la charge de : ${E.p}`,M,y-6,'700 34px "Baloo 2"','#3a0a20');ecr(`N° ${R.no}, ${date()}`,M,y+36,'500 28px "Baloo 2"','#6b3a4e');y=yT+30;
- for(const o of mes){x.strokeStyle='#e0bfae';x.lineWidth=3;x.setLineDash([10,8]);x.beginPath();x.moveTo(M,y-8);x.lineTo(W-M,y-8);x.stroke();x.setLineDash([]);let yy=y+32;ecr(String(o.q),M,yy,'400 36px Chango','#b80f4e');if(o.m)ecr(fmt(o.m)+' $',W-M,yy,'800 34px "Baloo 2"','#3a0a20','right');for(const l of o.l){ecr(l,M+100,yy,'800 32px "Baloo 2"','#3a0a20');yy+=38}for(const l of o.k){ecr(l,M+100,yy-1,'400 28px Kalam','#1d3a94');yy+=36}y+=o.h}
- y+=10;x.fillStyle='#ffb81c';x.fillRect(0,y,W,220);ecr(R.rang+(R.pct?`, ${R.pct>0?'majoration':'remise'} ${signe(R.pct)}`:''),M,y+50,'800 34px "Baloo 2"','#3a0a20');ecr(fmt(R.total)+' $',M,y+142,'400 96px Chango','#3a0a20');ecr('plus tous les biens, '+cdfTxt(R.total),M,y+190,'700 27px "Baloo 2"','#3a0a20');y+=220;
- const ty=y;y+=66;for(const l of mo){ecr(l,M,y,'700 36px Kalam','#1d3a94');y+=48}ecr(JURY[E.j][0],M,y+40,'700 46px Kalam','#1d3a94');
- const ta=await charger(tampon.replace('<svg class="tampon"','<svg xmlns="http://www.w3.org/2000/svg" width="250" height="250"'));x.drawImage(ta,W-M-250,ty+16);
- ecr('Pour rire. La dot est un symbole, l\'amour n\'a pas de tarif.',W/2,HT-78,'500 26px "Baloo 2"','#6b3a4e','center');if(/^https?:/.test(base()))ecr('Et toi ? Demande ta liste : '+base().replace(/^https?:\/\//,'').replace(/(index\.html)?\/?$/,''),W/2,HT-34,'800 29px "Baloo 2"','#b80f4e','center');
+ const gras=(t,px,py)=>{x.font='400 84px Chango';x.textAlign='left';x.lineJoin='round';x.strokeStyle='#4b0d2a';x.lineWidth=16;x.strokeText(t,px,py);x.strokeText(t,px,py+7);x.fillStyle='#fffdf6';x.fillText(t,px,py);return x.measureText(t).width};
+ let lx=M+8;lx+=gras('Ma',lx,118)+30;lx+=gras('D',lx,118)+4;const ba=await charger(`<svg xmlns="http://www.w3.org/2000/svg" width="177" height="231" viewBox="-4 -4 106 136">${logo.match(/<svg[^>]*>(.*)<\/svg>/)[1]}</svg>`);x.drawImage(ba,lx,18,88,116);gras('t',lx+93,118);
+ let y=194;for(const l of ti){ecr(l,M,y,'400 50px Chango','#3a0a20');y+=56}ecr(`À la charge de : ${E.p}`,M,y-4,'800 29px "Baloo 2"','#3a0a20');ecr(`N° ${R.no}, ${date()}`,M,y+26,'500 22px "Baloo 2"','#3a0a20');
+ x.fillStyle='#12b5a6';x.fillRect(0,haut-22,W,22);for(let i=0;i<W;i+=40){x.fillStyle='#ff3d7f';x.beginPath();x.moveTo(i,haut);x.lineTo(i+20,haut-22);x.lineTo(i+40,haut);x.fill();x.fillStyle='#ffb81c';x.beginPath();x.moveTo(i+10,haut);x.lineTo(i+20,haut-11);x.lineTo(i+30,haut);x.fill()}
+ mes.forEach((o,i)=>{const g=i<cut?M:X2;if(i===0||i===cut)y=y0;if(i!==0&&i!==cut){x.strokeStyle='#e0bfae';x.lineWidth=3;x.setLineDash([9,7]);x.beginPath();x.moveTo(g,y-4);x.lineTo(g+CW,y-4);x.stroke();x.setLineDash([])}
+  let yy=y+27;ecr(String(o.q),g,yy,'400 31px Chango','#b80f4e');if(o.m)ecr(fmt(o.m)+' $',g+CW,yy,'800 28px "Baloo 2"','#3a0a20','right');for(const l of o.l){ecr(l,g+62,yy,F1,'#3a0a20');yy+=30}yy+=1;for(const l of o.k){ecr(l,g+62,yy,F2,'#1d3a94');yy+=32}y+=o.h});
+ y=yT;x.fillStyle='#ffb81c';x.fillRect(0,y,W,156);ecr(R.rang+(R.pct?`, ${R.pct>0?'majoration':'remise'} ${signe(R.pct)}`:''),M,y+42,'800 29px "Baloo 2"','#3a0a20');ecr(fmt(R.total)+' $',M,y+128,'400 86px Chango','#3a0a20');let yc=y+88-(cd.length-1)*16;for(const l of cd){ecr(l,W-M,yc,'700 26px "Baloo 2"','#3a0a20','right');yc+=32}
+ y+=156;const ta=await charger(tampon.replace('<svg class="tampon"','<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"'));x.drawImage(ta,W-M-190,y+6,190,190);
+ let ym=y+54;for(const l of mo){ecr(l,M,ym,'700 34px Kalam','#1d3a94');ym+=44}ecr(JURY[E.j][0],M,ym+18,'700 42px Kalam','#1d3a94');
+ const ad=/^https?:/.test(base());x.fillStyle='#4b0d2a';x.fillRect(0,HT-64,W,64);if(ad)ecr('Demande ta liste : '+base().replace(/^https?:\/\//,'').replace(/(index\.html)?\/?$/,''),M,HT-22,'800 29px "Baloo 2"','#ffb81c');ecr('Pour rire : l\'amour n\'a pas de tarif.',W-M,HT-23,'500 23px "Baloo 2"','#fffdf6','right');
  const bl=(m,q)=>new Promise((ok,non)=>c.toBlob(b=>b?ok(b):non(),m,q)),[png,jpg]=[await bl('image/png'),await bl('image/jpeg',.9)];return{png,jpg,vue:c.toDataURL('image/jpeg',.9)}}
 async function image(R){const info=$('#info');info.textContent='Le scribe dessine la facture…';const ph=await photo(R);info.textContent='';montrer(ph);$('#dtxt').textContent='Appuie longtemps sur l\'image (ou clic droit) pour l\'enregistrer ou la partager.';
  if(!CHEZ_CLAUDE)return bouton(ph);
